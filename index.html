@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>おねこさまに仕えよ</title>
+<meta name="claude:search" content="「おねこさまに仕えよ」は、猫の鳴き声としぐさから要求を読み取り、してあげることを選ぶ日本語のミニゲーム。時間内に複数の選択肢から過不足なく選び、10ステージの合計得点を競う。三毛猫のイラスト、合成音の鳴き声、ハイスコア、コンティニューつき。猫クイズ、観察ゲーム、早押しゲーム。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{--red:#d93a26;--ink:#1c2036;--sky:#8fd0e8;--paper:#fff;--soft:#ffe3d6;--big:"Dela Gothic One","Hiragino Maru Gothic ProN",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--red);color:var(--ink);color-scheme:light;font:500 16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;overflow-x:clip}
+#app{max-width:600px;min-height:100%;margin:auto;display:flex;flex-direction:column;background:var(--paper)}
+button{font-family:inherit;font-size:15px;font-weight:800;line-height:1.25;color:var(--ink);background:#fff;border:2.5px solid var(--ink);border-radius:14px;min-height:46px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--sky);outline-offset:2px}
+.go{background:var(--red);color:#fff;font:400 20px/1.2 var(--big);min-height:56px;width:100%;box-shadow:0 4px 0 var(--ink)}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.go:disabled{background:#fff;color:#686b7c;box-shadow:none;cursor:default}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main id="app">
+<style>
+#hud{display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--red);color:#fff;font-weight:800;font-size:15px}
+#hud b{font:400 22px/1 var(--big)}#hud button{margin-left:auto;min-height:44px;font-size:14px;border-color:#fff;background:transparent;color:#fff}
+#stage{position:relative;height:clamp(170px,calc(100vh - 480px),310px);border-block:3px solid var(--ink);overflow:hidden;background:var(--sky)}
+#stage.tall{height:auto;flex:1 1 320px;min-height:280px}
+#stage svg{display:block;width:100%;height:100%;position:absolute;inset:0}
+#cry{position:absolute;left:14px;top:22px;font:400 clamp(32px,10vw,50px)/1.05 var(--big);color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;transform:rotate(-5deg);transform-origin:0 0;margin:0;max-width:90%;white-space:pre-line}
+#cry.pop{animation:pop .35s}@keyframes pop{0%{transform:rotate(-5deg) scale(.4)}70%{transform:rotate(-5deg) scale(1.12)}}
+#time{height:12px;background:#fff;border-bottom:3px solid var(--ink)}#time i{display:block;height:100%;width:100%;background:var(--red)}
+.wag{animation:wag .7s infinite alternate ease-in-out}@keyframes wag{to{transform:rotate(16deg)}}
+.chat{animation:chat .12s infinite alternate}@keyframes chat{to{transform:scaleY(.35)}}
+.shake{animation:sh .09s 8 alternate}@keyframes sh{to{transform:translateX(7px)}}
+</style>
+<div id="hud"><span id="hs"></span><span id="hr"></span><button id="snd" type="button"></button></div>
+<div id="stage" class="tall"><svg id="art" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><h1 id="cry">おねこさまに<br>仕えよ</h1></div>
+<div id="time" hidden><i></i></div>
+<style>
+#panel{padding:14px 16px 20px;display:grid;gap:12px;align-content:start}
+#panel p,#panel h2{margin:0}#panel h2{font:400 26px/1.2 var(--big)}
+.place{font-weight:800}.cl{margin:0;padding:0;list-style:none}.cl li{padding-left:1em;text-indent:-1em}.cl li::before{content:"・"}
+.ch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ch button[aria-pressed=true]{background:var(--ink);color:#fff}
+.ch button:disabled{color:#686b7c;border-style:dashed;text-decoration:line-through;cursor:default}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pt{font:400 46px/1 var(--big);color:var(--red)}
+.br{display:grid;gap:2px;margin:0}.br div{display:flex;justify-content:space-between}.br dt,.br dd{margin:0}.br dd{font-weight:800}
+.ans{display:flex;flex-wrap:wrap;gap:6px}.ans span{padding:4px 10px;border-radius:9px;background:var(--soft);font-weight:800;font-size:15px}
+.ans .miss{background:#fff;box-shadow:inset 0 0 0 2px var(--red)}.ans .ex{background:#e6e7ee}
+ol.hi{list-style:none;margin:0;padding:0}.hi li{display:flex;align-items:baseline;gap:12px;padding:8px 0;border-bottom:2px solid #dcdde6}.hi b{font:400 24px/1 var(--big);margin-left:auto}.hi .new{color:var(--red)}
+.how{display:grid;gap:6px}
+</style>
+<section id="panel" aria-live="polite"></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+/* してあげること: [表示名, 拒否されたときの反応, 拒否の声] */
+const A={
+meshi:['カリカリを出す','器のふちを前足で押し、床に3粒落とした。','フン'],
+oyatsu:['液状おやつをあげる','袋だけ嗅いで横を向いた。','フン'],
+mizu:['水を新しくする','前足を水に入れて、その足で去った。','にゃっ'],
+door:['ドアを開ける','開いたとたん、逆の方向へ走った。','にゃっ'],
+curt:['カーテンを開ける','カーテンの裏に入り、出てこなくなった。','ンー'],
+asobu:['猫じゃらしを振る','羽根を踏まれ、そのまま動かせなくなった。','ンー'],
+ago:['あごの下をかく','手が届く前に、前足で手首を押さえられた。','しゃっ'],
+koshi:['腰をトントンする','振り向きざまに猫パンチが来た。','しゃっ'],
+hara:['おなかをなでる','前足で腕を抱え込まれ、後ろ足で連続キックされた。','しゃー！'],
+dakko:['抱っこする',['両足で胸を突っぱり、肩を踏み台にして飛び降りた。','持ち上げた分だけ、下にのびた。足が床から離れない。','腕の中で液体になり、すき間から出ていった。','背中を反らせて、天井に向かって文句を言った。'],'やあぁん'],
+hanare:['そっと離れる','足音だけがついてきて、ひと声文句を言われた。','にゃ！'],
+suna:['トイレを掃除する','掃除したての砂を外にまき散らされた。','ザッザッ'],
+hako:['箱を置く','箱の角をかじって、破片を置いていった。','フン'],
+hiza:['ひざを貸す','ひざを素通りされた。','フン'],
+brush:['ブラシをかける','ブラシにかみついた。離さない。','ウゥー'],
+koe:['やさしく返事する','耳だけこちらに向け、体は向こうへ行った。','フン'],
+mabataki:['ゆっくりまばたきする','まばたきの間に、いなくなっていた。','……'],
+mofu:['毛布を敷く','毛布を前足で遠くへ押しやった。','ンー'],
+tomeru:['掃除機を止める','静かになった部屋でにらまれた。','ウゥー'],
+futon:['布団を持ち上げる','入らずに、冷気だけ入れて行った。','フン'],
+mimamoru:['そのまま見守る','何もしない人だと判断された。','にゃあ！！'],
+homeru:['大声でほめる','耳が後ろを向き、家具の下に入った。','しゃっ'],
+photo:['写真を撮る','シャッター音で残像になった。写ったのは壁。','フン'],
+pc:['ノートPCを閉じる','閉じたPCの上でもう一度座り直された。','フン'],
+byoin:['動物病院に相談する','電話の声の調子で気づかれた。冷蔵庫の上から降りてこない。','しゃー！'],
+kagu:['指先を嗅がせる','指を嗅いで、口を半開きにした。','……'],
+kakure:['隠れ場所を作る','隠れ場所の屋根に乗り、つぶした。','フン'],
+ashi:['足を拭く','拭いた足から順に、トイレの砂へ戻した。','ンー'],
+tsume:['爪を切る','爪切りを見た瞬間、4本の足が全部引っこんだ。','しゃー！'],
+suzu:['部屋を涼しくする','鼻先を尾の中にしまい、背中で抗議された。','ンー'],
+oikake:['追いかける','洗濯機の裏へ入った。手が届かない。','しゃー！'],
+fuku:['服を着せる','袖を通したまま横に倒れ、動かなくなった。','……'],
+furo:['シャンプーする','水音がした時点で、2階の窓枠にいた。','あぁーお！'],
+uta:['一緒に歌う','サビの手前で口に前足を当てられた。','ンー'],
+mitsume:['じっと見つめる','目をそらさない相手として、敵に数えられた。','しゃー！'],
+hirou:['おもちゃを拾って返す','くわえ直して、別の部屋に持っていった。','ンー']};
+/* s=空, p=小物, c=[姿勢,耳,目,しっぽ,口], n=必要, m=興味なし, b=拒否 */
+const S=[
+{t:'朝5時、台所',cry:'にゃー！',v:'nya',s:'dawn',p:'bowl',c:['sit','up','open','up','open'],g:['空の器とあなたの顔を交互に見る','水の器には毛が浮いている'],n:['meshi','mizu'],m:['koe','asobu'],b:['mimamoru','furo'],ok:'食べている途中で一度だけ顔を上げ、また器に戻った。'},
+{t:'昼、廊下',cry:'なぁん',v:'naan',s:'day',p:'door',c:['sit','up','open','wrap','open'],g:['閉まったドアの前に座る','ドアの下のすきまに前足を差し込む'],n:['door'],m:['photo','hako','kagu'],b:['mimamoru','tsume'],ok:'敷居の真ん中で止まり、入るか出るか考えはじめた。'},
+{t:'朝、窓辺',cry:'カカカッ',v:'kaka',s:'bird',p:'curt',c:['sit','up','wide','wag','chat'],g:['カーテンのすきまから鳥を凝視','ひげが全部前を向き、こちらは見ない'],n:['curt','mimamoru'],m:['koe','oyatsu'],b:['dakko','homeru'],ok:'鳥が飛び去るまで8分、窓から一歩も動かなかった。'},
+{t:'夕方、来客中の居間',cry:'しゃー！',v:'sha',s:'dusk',p:'none',c:['arch','flat','wide','puff','hiss'],g:['部屋のすみで背中を丸く高くしている','しっぽがふだんの3倍の太さ'],n:['hanare','kakure'],m:['mizu','photo'],b:['ago','mitsume','hara'],ok:'隠れ場所の入口から、鼻だけが出ている。'},
+{t:'夜、ソファの前',cry:'（無言）',v:'',s:'night',p:'none',c:['sit','up','slim','wrap','w'],g:['前足であなたの太ももをちょん、とさわる','目を細めて、あごを少し上げている'],n:['hiza','ago'],m:['kakure','asobu'],b:['hanare','fuku'],ok:'ひざの上で2回まわり、一番足のしびれる位置に決めた。'},
+{t:'夜中の2時、寝室',cry:'あーお',v:'ao',s:'night',p:'toy',c:['sit','up','wide','up','open'],g:['くわえてきたねずみのおもちゃを足元に落とす','落としたあと、あなたの顔を見上げる'],n:['hirou','koe'],m:['hako','mofu'],b:['uta','meshi'],ok:'もう一度くわえてきた。これが朝まで続く。'},
+{t:'昼、日なた',cry:'ゴロゴロ',v:'goro',s:'day',p:'none',c:['loaf','up','slim','up','w'],g:['首をのばして、あごをぐっと上げる','背中にさわるとおしりが持ち上がる'],n:['ago','koshi'],m:['koe','kagu'],b:['hara','asobu'],ok:'おしりが最高点に達し、前半分は床に溶けた。'},
+{t:'午後、じゅうたんの上',cry:'にゃっ',v:'nyat',s:'day',p:'none',c:['roll','up','open','wag','w'],g:['ごろんと転がっておなかを見せる','しっぽの先は床をパタン、パタンとたたく'],n:['mimamoru','mabataki'],m:['hako','oyatsu'],b:['hara','dakko'],ok:'同じ速さでまばたきが返ってきた。しっぽが止まった。'},
+{t:'夕方、洗面所',cry:'なぁん',v:'naan',s:'dusk',p:'toilet',c:['sit','side','open','down','open'],g:['トイレの前で砂をかくふりだけする','砂の中に固まりが3つ残っている'],n:['suna'],m:['mizu','koe'],b:['ashi','homeru','mimamoru'],ok:'掃除が終わる前に、もう中に立って待っていた。'},
+{t:'夜、洗面所',cry:'にゃ…にゃ…',v:'nyat',s:'night',p:'toilet',c:['sit','side','slim','down','open'],g:['今日はもう何度もトイレに入っている','力んでいるのに、おしっこが出ていない'],n:['byoin'],m:['suna','mizu'],b:['mimamoru','hara','homeru'],sick:1,ok:'先生に「すぐ来て」と言われた。キャリーには自分で入った。'},
+{t:'土曜の朝、居間',cry:'しゃー！',v:'sha',s:'day',p:'vac',c:['arch','flat','wide','puff','hiss'],g:['うなる掃除機に向かって毛を逆立てる','あなたが近づくと、同じだけ下がる'],n:['tomeru','hanare'],m:['meshi','hako'],b:['oikake','dakko','koe'],ok:'動かなくなった掃除機に、忍び足で一発入れた。'},
+{t:'平日の昼、仕事机',cry:'（無言）',v:'',s:'day',p:'pc',c:['loaf','up','slim','wrap','w'],g:['キーボードの上に座り、画面をふさぐ','あなたの手に頭をこすりつける'],n:['pc','ago'],m:['curt','mofu'],b:['door','uta'],ok:'送信前のメールには「っっっっっっっｋ」と書いてあった。'},
+{t:'冬の深夜、枕元',cry:'にゃー',v:'nya',s:'night',p:'futon',c:['sit','up','slim','wrap','open'],g:['鼻先を布団のすきまに押しつける','布団の端を前足でほり、入口を探す'],n:['futon'],m:['hako','koe'],b:['suzu','brush','meshi'],ok:'奥まで入って向きを変え、枕を半分とった。'},
+{t:'真夏の昼、台所の床',cry:'（無言）',v:'',s:'day',p:'water',c:['roll','side','slim','down','w'],g:['冷たい床を選んで、限界まで長くのびる','器の水はぬるくなっている'],n:['suzu','mizu'],m:['koe','photo'],b:['mofu','fuku','hiza'],ok:'のびた全長は、いつもの1.4匹ぶんあった。'},
+{t:'夜、玄関。いま帰宅',cry:'ぅるるる',v:'ruru',s:'night',p:'door',c:['sit','up','slim','up','w'],g:['しっぽを立てて小走りで出てくる','すねに頭とほおをこすりつける'],n:['koe','ago'],m:['hako','photo'],b:['oikake','tsume'],ok:'黒いズボンのひざ下が、白くなった。'},
+{t:'夕方、引き出しの前',cry:'カカカッ',v:'kaka',s:'dusk',p:'drawer',c:['sit','up','wide','wag','chat'],g:['天井の小さな虫を見て、おしりをふる','猫じゃらしの入った引き出しを前足でたたく'],n:['asobu'],m:['kakure','hiza'],b:['koshi','ashi'],ok:'虫のことは忘れた。虫はまだ天井にいる。'},
+{t:'日曜、ブラッシング中',cry:'ウゥー',v:'uu',s:'day',p:'brush',c:['loaf','flat','glare','wag','w'],g:['背中の皮がピクピク動く','しっぽを左右に大きくふり、ブラシをにらむ'],n:['hanare'],m:['curt','photo'],b:['brush','hara','ago'],ok:'3歩離れたところで、自分でなめ直しはじめた。'},
+{t:'荷物が届いた日',cry:'にゃー',v:'nya',s:'day',p:'flat',c:['sit','up','open','up','open'],g:['たたまれた段ボールの上から動かない','中に入ろうとして、紙のすきまに頭だけ入れる'],n:['hako','mimamoru'],m:['curt','mabataki'],b:['fuku','brush'],ok:'体より小さい箱に入った。四隅から少しずつはみ出している。'},
+{t:'雷の夜、机の下',cry:'…なぁん',v:'naan',s:'rain',p:'desk',c:['loaf','flat','wide','wrap','open'],g:['体を低くして、机の奥から出てこない','音がするたび耳だけが後ろに動く'],n:['kakure','mimamoru'],m:['meshi','mabataki'],b:['uta','dakko'],ok:'雨がやんだ。何もなかった顔で出てきて、伸びをした。'},
+{t:'友人の家。初対面',cry:'（無言）',v:'',s:'day',p:'none',c:['sit','up','open','down','w'],g:['首だけのばして、鼻をひくひくさせる','後ろ足は、いつでも逃げられる位置にある'],n:['kagu','mabataki'],m:['hako','hirou'],b:['mitsume','koshi','ago'],ok:'指先に鼻がついた。冷たかった。友人が少し悔しそうにした。'},
+{t:'夕食後、戸棚の前',cry:'なぁ〜〜ん',v:'naan',s:'night',p:'shelf',c:['sit','up','open','up','open'],g:['足のまわりを8の字に歩いて離れない','器のカリカリは半分残し、戸棚の上段を見る'],n:['oyatsu'],m:['meshi','mizu','asobu'],b:['mimamoru','byoin'],ok:'空になった袋を、まだ左の前足で押さえている。'},
+{t:'春、換毛の季節',cry:'にゃあ',v:'nya',s:'day',p:'brush',c:['sit','up','slim','up','open'],g:['床に置いたブラシにほおをこすりつける','体をかくたび、毛がふわっと舞う'],n:['brush'],m:['asobu','kakure','photo'],b:['furo','suzu'],ok:'とれた毛を丸めたら、もう一匹いるようになった。'},
+{t:'夜10時、毛布の上',cry:'ゴロゴロ',v:'goro',s:'night',p:'futon',c:['loaf','up','closed','wrap','w'],g:['両前足で毛布をゆっくりふみふみしている','目はほとんど閉じている'],n:['mimamoru','mabataki'],m:['futon','photo'],b:['homeru','tsume','koshi'],ok:'ふみふみが遅くなり、片足を上げたまま寝た。'},
+{t:'夕方、カーテンの裏',cry:'にゃ？',v:'nyat',s:'dusk',p:'curt',c:['loaf','up','wide','wag','w'],g:['隠れたつもりで、おしりが丸見え','そのおしりを左右にふり、足元をねらう'],n:['asobu','mimamoru'],m:['kagu','mabataki'],b:['homeru','ago'],ok:'猫じゃらしを飛び越え、カーテンごと着地した。'},
+{t:'夕方、台所',cry:'なぁん',v:'naan',s:'dusk',p:'none',c:['sit','up','open','up','open'],g:['後ろ足で立ち、両前足をあなたの胸へのばす','かがむと、自分から肩に前足をかける'],n:['dakko'],m:['curt','photo'],b:['mimamoru','hiza'],ok:'肩にあごを乗せ、うしろの景色を見張りはじめた。'},
+{t:'真冬の朝、玄関',cry:'にゃっ',v:'nyat',s:'dawn',p:'door',c:['sit','side','open','wrap','open'],g:['冷たい床で、足を片方ずつ上げている','あなたの足の甲に両前足を乗せて見上げる'],n:['dakko'],m:['koe','hirou'],b:['suzu','door'],ok:'床に下ろそうとすると、足を引っこめて着地を断った。'},
+{t:'休日の昼、日だまり',cry:'なぁん',v:'naan',s:'day',p:'none',c:['roll','up','slim','down','w'],g:['しっぽは動かず、耳は前を向いている','あなたの手をおなかへ引き寄せる。爪は出ていない'],n:['hara'],m:['futon','photo'],b:['mimamoru','tsume'],ok:'おなかの毛に手首まで埋まった。夕方まで返してもらえなかった。'},
+{t:'冷えこむ夜、寝床',cry:'ンー',v:'uu',s:'night',p:'none',c:['loaf','side','slim','wrap','w'],g:['丸くなっては、すぐ起きて座り直す','敷物を洗濯に出した寝床を、前足でほっている'],n:['mofu'],m:['asobu','mabataki'],b:['suzu','furo'],ok:'3回まわって真ん中に沈んだ。耳だけ見える。'},
+{t:'夕方、17歳の猫',cry:'にゃー！',v:'nya',s:'dusk',p:'none',c:['sit','up','open','up','open'],g:['耳が遠く、小さい声には気づかない','久しぶりにソファへ跳び乗れて、胸を張っている'],n:['homeru'],m:['koe','kagu'],b:['dakko','brush'],ok:'聞こえたらしい。降りて、もう一度跳んでみせた。'},
+{t:'朝、習字のあと',cry:'にゃっ',v:'nyat',s:'dawn',p:'none',c:['sit','side','wide','wag','open'],g:['墨を踏んで、床に黒い足あとが続いている','前足を上げて、ふるふるっと振る'],n:['ashi'],m:['koe','mabataki'],b:['oikake','mofu'],ok:'半紙に残った足あとは、習字より勢いがあった。'},
+{t:'昼、じゅうたんの上',cry:'にゃ…',v:'nyat',s:'day',p:'none',c:['sit','side','open','wrap','w'],g:['のびた爪が引っかかり、歩くたびに足が止まる','前足をあなたの手に乗せて、じっとしている'],n:['tsume'],m:['koe','oyatsu'],b:['oikake','asobu'],ok:'前足の10本が終わるまで、横を向いてがまんしていた。'},
+{t:'夜9時、廊下',cry:'ぅるるる',v:'ruru',s:'night',p:'door',c:['loaf','up','wide','wag','w'],g:['少し走っては止まり、ふり返る','低くかまえて、あなたが動きだすのを待つ'],n:['oikake'],m:['kakure','hako'],b:['dakko','brush'],ok:'廊下を4往復した。先に息が切れたのはあなただった。'},
+{t:'手術から2日目',cry:'（無言）',v:'',s:'day',p:'none',c:['loaf','side','slim','down','w'],g:['おなかの傷をなめようと、何度も首を曲げる','病院でもらった術後服が、脱げて落ちている'],n:['fuku'],m:['mizu','mabataki'],b:['hara','furo'],sick:1,ok:'後ろ歩きで3歩下がり、そこで着ていることを忘れた。'},
+{t:'雨あがり、玄関',cry:'あーお',v:'ao',s:'day',p:'door',c:['sit','side','open','down','open'],g:['水たまりに落ちて、しっぽの先まで泥だらけ','自分から、お湯を張った桶の前に座る'],n:['furo'],m:['koe','hirou'],b:['brush','dakko'],ok:'ぬれたら半分の細さになった。乾いたら元の倍になった。'},
+{t:'夕方、鼻歌の途中',cry:'あ〜お〜',v:'ao',s:'dusk',p:'none',c:['sit','up','slim','up','open'],g:['あなたが歌うと、語尾に合わせて鳴く','歌をやめると、前足で口元をつつく'],n:['uta'],m:['futon','mofu'],b:['hanare','tsume'],ok:'サビだけ猫が担当した。音程は半音低い。'},
+{t:'夜、廊下の角',cry:'（無言）',v:'',s:'night',p:'door',c:['loaf','up','wide','down','w'],g:['目を離すと1歩近づき、見ると固まる','片足を上げたまま止まり、次の番を待っている'],n:['mitsume'],m:['futon','koe'],b:['ago','hanare'],ok:'だるまさんがころんだ、は7回続いた。最後に足首をさわられた。'},
+{t:'日曜、窓の光の中',cry:'にゃあ',v:'nya',s:'day',p:'none',c:['sit','up','slim','wrap','w'],g:['スマホを向けると、あごを上げて止まる','下ろすと鳴き、また同じ姿勢をとる'],n:['photo'],m:['mizu','curt'],b:['byoin','hanare'],ok:'32枚撮った。31枚は目を閉じていた。'},
+{t:'夜7時、いつもの時間',cry:'にゃー！',v:'nya',s:'night',p:'bowl',c:['sit','up','wide','up','open'],g:['計量カップの音で、台所へ先回りする','空の器を前足でカランと鳴らす。水は替えたばかり'],n:['meshi'],m:['photo','hirou'],b:['mimamoru','koshi'],ok:'4分で空にして、まだもらっていない顔で座った。'},
+{t:'夕方、作業の休憩',cry:'カカカッ',v:'kaka',s:'dusk',p:'toy',c:['sit','up','wide','wag','chat'],g:['ねずみのおもちゃが転がるのを目で追う','あなたの手元へ押し出し、少し離れてかまえる'],n:['hirou','asobu'],m:['mizu','photo'],b:['hiza','fuku'],ok:'投げた。とってきた。投げた。とってこなかった。'}];
+const MU=['一度だけ見て、毛づくろいに戻った。','あくびをした。奥歯まで見えた。','あなたの後ろの、何もない壁を見ている。','座る向きを少しだけ変えた。','しっぽの先で一度だけ返事をした。','においを嗅ぎ、まばたきをして、それで終わった。','受け取った様子はある。喜んだ様子はない。'];
+const PA=['受け取ったうえで、まだこちらを見ている。','少し機嫌が直った。その場からは動かない。','しっぽの先だけが、続きを待っている。','半分うなずいたように見えた。残り半分は首をかしげている。','ひと呼吸おいて、同じ声でもう一度鳴いた。','目は細くなった。耳はまだこちらを向いている。','悪くない、という顔のまま座り直した。'];
+const N=10,LIM=2;
+
+/* ---------- 保存 ---------- */
+const rd=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const wr=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let hi=rd('nya-hi',[]),snd=rd('nya-snd',true),last=rd('nya-last',[]);
+let G=null,cur,opts,sel,dead,left,max,run=false,seq=0,muq=[],paq=[],dk=0;
+const save=()=>wr('nya-save',G);
+
+/* ---------- 音 ---------- */
+let ac;
+const env=(g,t,a,d,v)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+d)};
+const noise=(t,d,f,v,q=.7)=>{const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;const s=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;l.type='bandpass';l.frequency.value=f;l.Q.value=q;env(g,t,Math.min(.05,d/4),d,v);s.connect(l).connect(g).connect(ac.destination);s.start(t)};
+const meow=(d,ps,f1,f2,v=.5)=>{const t=ac.currentTime+.02,o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';ps.forEach((p,i)=>i?o.frequency.linearRampToValueAtTime(p,t+d*i/(ps.length-1)):o.frequency.setValueAtTime(p,t));
+ [[f1,1],[f2,.5]].forEach(([f,k])=>{const b=ac.createBiquadFilter(),h=ac.createGain();b.type='bandpass';b.Q.value=4;b.frequency.setValueAtTime(f[0],t);b.frequency.linearRampToValueAtTime(f[1],t+d*.45);b.frequency.linearRampToValueAtTime(f[2],t+d);h.gain.value=k;o.connect(b).connect(h).connect(g)});
+ env(g,t,d*.18,d,v);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)};
+const V={nya:()=>meow(.6,[520,760,700,480],[500,1100,650],[2200,1900,1000]),
+nyat:()=>meow(.26,[620,840,640],[600,1100,800],[2300,1900,1400]),
+naan:()=>meow(1,[430,600,560,380],[600,1050,500],[1500,1700,1000]),
+ao:()=>meow(1.5,[380,520,640,330],[1000,900,450],[1500,1300,800]),
+uu:()=>meow(1.3,[150,175,140,120],[350,420,350],[800,900,700],.8),
+sha:()=>noise(ac.currentTime,.9,4200,.6),
+kaka:()=>{for(let i=0;i<8;i++)noise(ac.currentTime+i*.085,.04,2600,1.2,3)},
+goro:()=>{for(let i=0;i<34;i++)noise(ac.currentTime+i*.042,.036,170,1.4,1)},
+ruru:()=>{for(let i=0;i<9;i++){const t=ac.currentTime+i*.05,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=430+i*28;env(g,t,.01,.045,.35);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.06)}},
+hun:()=>noise(ac.currentTime,.2,1200,.5)};
+const say=v=>{if(!snd||!V[v])return;try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()?.catch?.(()=>{});V[v]()}catch{}};
+
+/* ---------- 絵 ---------- */
+const I='#1c2036',W='#fffaf2',O='#f0913a',K='#39354a',st=`stroke="${I}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
+const SKY={dawn:['#ffb9a3','#f6d9c2','#c98a63'],day:['#a8e2f5','#ffd873','#d08a4c'],bird:['#a8e2f5','#ffd873','#d08a4c'],dusk:['#ff8f5a','#f4a98c','#a85d45'],night:['#1d2a5e','#4a63a8','#334377'],rain:['#4b5677','#6f83a6','#465372']};
+function head(e,y,m){
+ const ear=(s,c)=>{const p=e==='flat'?'-34,-22 -72,-26 -18,-38':e==='side'?'-40,-14 -62,-46 -14,-38':'-43,-12 -40,-62 -8,-38';return`<g transform="scale(${s},1)"><polygon points="${p}" fill="${c}" ${st}/></g>`};
+ const eye=s=>{const x=s*19;return{
+  open:`<ellipse cx="${x}" cy="-3" rx="9" ry="10" fill="#f7d44c" stroke="${I}" stroke-width="3"/><ellipse cx="${x}" cy="-3" rx="3" ry="8" fill="${I}"/>`,
+  wide:`<circle cx="${x}" cy="-4" r="11" fill="${I}"/><circle cx="${x-3}" cy="-8" r="3.5" fill="#fff"/>`,
+  slim:`<path d="M${x-9} -2Q${x} -9 ${x+9} -2Q${x} 4 ${x-9} -2Z" fill="#f7d44c" stroke="${I}" stroke-width="3"/><circle cx="${x}" cy="-2" r="2.5" fill="${I}"/>`,
+  closed:`<path d="M${x-9} -5Q${x} 5 ${x+9} -5" fill="none" ${st}/>`,
+  glare:`<path d="M${x-10} ${-4-s*5}L${x+10} ${-4+s*5}Q${x} 12 ${x-10} ${-4-s*5}Z" fill="#f7d44c" stroke="${I}" stroke-width="3" transform="scale(1,-1) translate(0,8)" opacity="0"/><path d="M${x-10} -2A10 9 0 0 0 ${x+10} -2Z" fill="#f7d44c" stroke="${I}" stroke-width="3"/><path d="M${x-s*11} ${-3+3}L${x+s*11} -7" ${st}/><circle cx="${x}" cy="2" r="3" fill="${I}"/>`}[y]};
+ const w=`<path d="M-10 15Q-5 22 0 15Q5 22 10 15" fill="none" stroke="${I}" stroke-width="3" stroke-linecap="round"/>`;
+ const mo={w,open:`<path d="M-8 17Q0 13 8 17Q8 32 0 32Q-8 32 -8 17Z" fill="#c8332b" stroke="${I}" stroke-width="3"/>`,
+  hiss:`<path d="M-17 16Q0 9 17 16Q16 35 0 35Q-16 35 -17 16Z" fill="#a8231f" stroke="${I}" stroke-width="3"/><path d="M-12 15l4 10 4-11zM12 15l-4 10-4-11z" fill="#fff"/>`,
+  chat:`<g class="chat" style="transform-origin:0 15px"><path d="M-11 15H11Q9 28 0 28Q-9 28 -11 15Z" fill="#a8231f" stroke="${I}" stroke-width="3"/><path d="M-9 16H9V20H-9Z" fill="#fff"/></g>`}[m];
+ return ear(-1,K)+ear(1,O)+`<ellipse rx="50" ry="40" fill="${W}"/><path d="M0 -40C-34 -40 -50 -20 -50 0Q-42 -14 -28 -14Q-10 -20 -6 -40Z" fill="${O}"/><path d="M0 -40C34 -40 50 -20 50 0Q42 -14 28 -16Q12 -22 8 -40Z" fill="${K}"/><ellipse rx="50" ry="40" fill="none" ${st}/><ellipse cx="19" cy="-3" rx="14" ry="13" fill="${W}"/><ellipse cx="-19" cy="-3" rx="14" ry="13" fill="${W}"/>`+eye(-1)+eye(1)+`<path d="M-5 9H5L0 15Z" fill="#e8776b" stroke="${I}" stroke-width="2" stroke-linejoin="round"/>${mo}<path d="M-34 12L-62 7M-34 18L-61 21M34 12L62 7M34 18L61 21" stroke="${I}" stroke-width="2" stroke-linecap="round"/>`}
+function tail(k,x,y){
+ const p={up:'M0 0C44 -4 26 -62 40 -104',puff:'M0 0C40 -10 34 -50 44 -92',wag:'M0 0C40 6 58 -14 74 -38',wrap:'M0 4C44 14 10 22 -64 14',down:'M0 4C30 10 54 8 80 8'}[k];
+ const z=k==='puff';
+ return`<g transform="translate(${x},${y})"><g ${k==='wag'?'class="wag"':''}>${z?`<path d="${p}" fill="none" stroke="${I}" stroke-width="50" stroke-dasharray="5 4"/>`:''}<path d="${p}" fill="none" stroke="${I}" stroke-width="${z?42:24}" stroke-linecap="round"/><path d="${p}" fill="none" stroke="${K}" stroke-width="${z?34:16}" stroke-linecap="round"/></g></g>`}
+function cat([po,e,y,t,m]){
+ const H=(x,yy,r=0)=>`<g transform="translate(${x},${yy}) rotate(${r})">${head(e,y,m)}</g>`,b=`fill="${W}" ${st}`;
+ const front=t==='wrap',sh=(w,x=0)=>`<ellipse cx="${x}" cy="0" rx="${w}" ry="9" fill="${I}" opacity=".28"/>`;
+ let s;
+ if(po==='sit'){const T=tail(t,44,-16);s=sh(74)+(front?'':T)+`<path d="M-30 -112C-62 -70 -66 -20 -54 -2H54C66 -20 62 -70 30 -112Z" ${b}/><path d="M34 -98C58 -66 60 -34 54 -8Q28 -22 26 -56Q26 -82 34 -98Z" fill="${O}"/><path d="M-20 -52V-2M20 -52V-2M0 -30V-2" ${st} fill="none"/>`+(front?T:'')+H(0,-134)}
+ else if(po==='loaf'){const T=tail(t,78,-18);s=sh(104,14)+(front?'':T)+`<path d="M-62 -2C-92 -40 -50 -92 20 -92C98 -92 118 -34 96 -2Z" ${b}/><path d="M22 -90C74 -90 104 -60 102 -28Q66 -24 48 -50Q36 -78 22 -90Z" fill="${O}"/><path d="M-40 -4Q-30 -18 -16 -4M0 -4Q10 -18 24 -4" fill="none" ${st}/>`+(front?T:'')+H(-34,-82)}
+ else if(po==='roll'){s=sh(130,10)+tail(t,104,-22)+`<path d="M-60 -6C-74 -60 -10 -84 50 -76C112 -68 130 -30 112 -4Z" ${b}/><path d="M62 -74C112 -66 126 -36 114 -8Q84 -14 72 -40Q70 -62 62 -74Z" fill="${K}"/><path d="M-14 -70Q-20 -108 -4 -112Q12 -110 10 -78M26 -76Q26 -112 42 -112Q56 -108 50 -74" ${b}/><path d="M90 -64Q118 -90 126 -76Q130 -62 108 -44" ${b}/>`+H(-72,-48,-68)}
+ else{s=sh(110)+tail(t,72,-88)+`<path d="M-64 -84C-46 -150 46 -160 84 -88L88 -2H66L60 -56Q22 -80 -20 -56L-24 -2H-46L-50 -50Z" ${b}/><path d="M6 -138C44 -142 72 -116 82 -88Q54 -84 36 -104Q22 -124 6 -138Z" fill="${O}"/><path d="M44 -58L40 -2H60M-34 -52" fill="none" ${st}/>`+H(-72,-84)}
+ return s}
+const PR={none:'',
+bowl:`<path d="M282 204H354L342 230H294Z" fill="#d93a26" ${st}/><ellipse cx="318" cy="204" rx="36" ry="8" fill="#8c1f14" ${st}/><path d="M30 208H90L80 230H40Z" fill="#fff" ${st}/><ellipse cx="60" cy="208" rx="30" ry="7" fill="#8fd0e8" ${st}/><path d="M52 207q8-6 14 1" stroke="${I}" stroke-width="2" fill="none"/>`,
+water:`<path d="M316 206H384L374 232H326Z" fill="#fff" ${st}/><ellipse cx="350" cy="206" rx="34" ry="8" fill="#8fd0e8" ${st}/>`,
+door:`<path d="M284 218V52H386V218Z" fill="#fff" ${st}/><path d="M300 70H370V122H300ZM300 138H370V200H300Z" fill="none" ${st}/><circle cx="296" cy="130" r="5" fill="${I}"/>`,
+curt:`<path d="M22 40H72Q60 120 78 200H22ZM196 40H148Q160 120 142 200H196Z" fill="#d93a26" ${st}/><path d="M14 40H204" ${st}/>`,
+toy:`<path d="M282 230Q286 204 316 208Q340 212 342 230Z" fill="#9aa0b8" ${st}/><circle cx="300" cy="206" r="8" fill="#e8776b" ${st}/><path d="M342 228q20 6 30-8" fill="none" ${st}/><circle cx="292" cy="220" r="2.5" fill="${I}"/>`,
+toilet:`<path d="M276 196H388L378 236H286Z" fill="#fff" ${st}/><ellipse cx="332" cy="196" rx="56" ry="10" fill="#d9c7a3" ${st}/><path d="M312 194q8-9 16 0zM334 197q7-9 15 0zM350 192q6-7 13 0z" fill="#8a7349"/>`,
+vac:`<path d="M300 214Q344 206 350 90" fill="none" stroke="${I}" stroke-width="10"/><rect x="318" y="180" width="68" height="46" rx="20" fill="#d93a26" ${st}/><circle cx="336" cy="228" r="10" fill="#fff" ${st}/><circle cx="372" cy="228" r="10" fill="#fff" ${st}/><path d="M276 224H318V236H276Z" fill="${I}"/>`,
+pc:`<path d="M318 92L386 82L380 190H306Z" fill="${I}"/><path d="M326 102L376 94L371 180H317Z" fill="#8fd0e8"/><path d="M78 222H384L392 238H66Z" fill="#c9ccda" ${st}/>`,
+futon:`<path d="M10 244V214Q30 190 90 198H310Q380 190 392 214V244Z" fill="#8fd0e8" ${st}/><path d="M280 200Q276 170 330 172Q386 172 384 204Z" fill="#fff" ${st}/>`,
+drawer:`<path d="M284 116H392V230H284Z" fill="#e9b26c" ${st}/><path d="M284 154H392M284 192H392" ${st}/><circle cx="338" cy="136" r="5"/><circle cx="338" cy="174" r="5"/><path d="M362 154Q368 110 346 92" fill="none" ${st}/><path d="M346 92q-20-4-16-22 20 0 16 22z" fill="#d93a26" ${st}/><g transform="translate(280,72)"><circle r="4"/><path d="M-9 -5L9 5M-9 5L9 -5" stroke="${I}" stroke-width="2"/></g>`,
+brush:`<g transform="translate(318,224) rotate(-8)"><path d="M-34 -6H20V8H-34Z" fill="#d93a26" ${st}/><path d="M20 0H62" stroke="${I}" stroke-width="12" stroke-linecap="round"/><path d="M-28 -8V-20M-18 -8V-20M-8 -8V-20M2 -8V-20M12 -8V-20" ${st}/></g><g fill="#fffaf2"><circle cx="300" cy="176" r="6"/><circle cx="348" cy="150" r="5"/><circle cx="96" cy="190" r="6"/></g>`,
+flat:`<path d="M70 232L110 214H318L346 232Z" fill="#cf9a5b" ${st}/><path d="M74 242L100 230H330L350 242Z" fill="#b57f42" ${st}/>`,
+shelf:`<path d="M276 56H394V228H276Z" fill="#e9b26c" ${st}/><path d="M276 112H394M335 112V228" ${st}/><path d="M296 72H316V110H296ZM322 78H342V110H322Z" fill="#fff" ${st}/><path d="M299 84h14M325 90h14" stroke="#d93a26" stroke-width="5"/><circle cx="326" cy="166" r="4"/><circle cx="344" cy="166" r="4"/>`};
+PR.desk=`<path d="M30 54H374V74H30Z" fill="#8d5a3b" ${st}/><path d="M46 74H64V232H46ZM340 74H358V232H340Z" fill="#8d5a3b" ${st}/>`;
+function draw(c,s,p,x=208){
+ const[k,wall,fl]=SKY[s];
+ const out=s==='night'?`<circle cx="140" cy="84" r="17" fill="#ffe99a"/><circle cx="148" cy="78" r="15" fill="${k}"/><g fill="#fff"><circle cx="62" cy="76" r="2.5"/><circle cx="92" cy="118" r="2"/><circle cx="168" cy="132" r="2.5"/></g>`:s==='rain'?`<path d="M56 66l-8 24M90 60l-8 24M124 70l-8 24M74 108l-8 24M112 112l-8 24M160 100l-8 24" stroke="#cfe0f2" stroke-width="3"/><path d="M150 50l-14 30h14l-12 30" fill="none" stroke="#ffe34d" stroke-width="5"/>`:s==='dusk'?`<circle cx="110" cy="140" r="32" fill="#ffe08a"/>`:s==='dawn'?`<circle cx="110" cy="160" r="30" fill="#fff0c2"/>`:`<path d="M44 86q4-16 20-12 8-14 24-4 18-2 16 16z" fill="#fff"/>`+(s==='bird'?`<path d="M96 132Q92 108 114 108Q124 96 132 108L142 112L132 116Q130 138 108 136L86 144Z" fill="#4a7ec0" ${st}/><circle cx="125" cy="109" r="2.5"/><path d="M34 146H184" stroke="#7a4a2c" stroke-width="7"/>`:'');
+ $('art').innerHTML=`<path d="M-900 -200H1300V260H-900Z" fill="${wall}"/><path d="M-900 206H1300V260H-900Z" fill="${fl}"/><path d="M-900 206H1300" ${st}/><path d="M34 46H184V166H34Z" fill="${k}"/>${out}<path d="M34 46H184V166H34ZM109 46V166" fill="none" stroke="#fff" stroke-width="9"/><path d="M29 41H189V171H29Z" fill="none" stroke="${I}" stroke-width="3"/>${s==='day'||s==='bird'?'<path d="M60 206H190L250 260H90Z" fill="#fff" opacity=".28"/>':''}${p==='desk'||p==='futon'||p==='flat'||p==='pc'?PR[p]+`<g id="cat" transform="translate(${p==='pc'?190:x},${p==='flat'?226:228})">${cat(c)}</g>`:PR[p]+`<g id="cat" transform="translate(${x},240)">${cat(c)}</g>`}`}
+new ResizeObserver(e=>{const{width:w,height:h}=e[0].contentRect;$('art').setAttribute('preserveAspectRatio',w/h>400/260?'xMidYMax meet':'xMidYMax slice')}).observe($('stage'));
+const cry=t=>{const c=$('cry');c.textContent=t;c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')};
+
+/* ---------- 画面 ---------- */
+let shown=0;const GUARD=350;
+const P=$('panel'),shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const hud=(a,b)=>{$('hs').innerHTML=a;$('hr').textContent=b};
+const sb=()=>{$('snd').textContent=snd?'おと：ありにゃ':'おと：なしにゃ';$('snd').setAttribute('aria-pressed',snd)};
+const tall=v=>{$('stage').className=v?'tall':'';$('time').hidden=v};
+const on=(id,f)=>$(id)&&($(id).onclick=f);
+const top_=()=>scrollTo(0,0);
+function title(){
+ run=false;tall(true);hud(`ハイスコにゃ <b>${hi[0]?.s??0}</b>`,'');cry('おねこさまに\n仕えよ');
+ draw(['sit','up','open','up','w'],'day','bowl',216);
+ const sv=rd('nya-save',null);G=null;
+ P.innerHTML=`<p>鳴き声としぐさを見て、猫のしてほしいことを選ぶ。</p><button class="go" id="st" type="button">にゃーゲーム</button>${sv?`<button id="co" type="button">コンテにゃー（${sv.i+1}ステージ目・${sv.s}点）</button>`:''}<div class="two"><button id="hb" type="button">ハイスコにゃ</button><button id="hw" type="button">あそびかたにゃ</button></div>`;
+ on('st',start);on('co',()=>{G=sv;if(G.r<=LIM)return stage();cur=S[G.q[G.i]];tall(false);$('time').hidden=true;face();draw(['loaf','side','glare','down','w'],cur.s,cur.p);cry('……');over('続きをどうするか選ぶ。');top_()});on('hb',()=>high());on('hw',how);top_()}
+function how(){P.innerHTML=`<h2>あそびかたにゃ</h2><ul class="cl how"><li>全${N}ステージ。あてはまるものを全部選んで「これでどうにゃ！」。答えは1つとは限らない。</li><li>喜ぶ：最大250点。過不足ゼロで50点、早いほど最大100点が加わる。足りないと割合で減り、余分は1つ20点引き。</li><li>興味なし：20点で次へ進む。</li><li>拒否：同じステージをもう一度。早さの得点は半分になる。時間切れも拒否に数える。</li><li>拒否は1ゲームに${LIM}回まで。3回目で終わり。コンテにゃーを使うと、得点が半分になって同じステージから続く。</li></ul><button class="go" id="bk" type="button">もどるにゃ</button>`;on('bk',title)}
+function high(nw=-1){P.innerHTML=`<h2>ハイスコにゃ</h2>${hi.length?`<ol class="hi">${hi.map((h,i)=>`<li class="${i===nw?'new':''}"><span>${i+1}位</span><span>${h.d}${h.c?`・コンテにゃー${h.c}回`:''}</span><b>${h.s}</b></li>`).join('')}</ol>`:'<p>まだ記録がない。</p>'}<button class="go" id="bk" type="button">もどるにゃ</button>${hi.length?'<button id="rs" type="button">ハイスコリセットにゃ</button>':''}`;on('bk',title);
+ on('rs',()=>{const b=$('rs');if(!b.dataset.ok){b.dataset.ok=1;shown=performance.now();b.textContent='本当に消すにゃ？（もう一度押すと全部消える）';return}hi=[];wr('nya-hi',null);high();hud('ハイスコにゃ <b>0</b>','')});top_()}
+function start(){
+ const pool=shuf(S.keys()).sort((a,b)=>last.includes(a)-last.includes(b));
+ const q=shuf(pool.slice(0,N));last=q;wr('nya-last',last);
+ G={q,i:0,s:0,r:0,c:0,p:0,bad:[]};stage()}
+function stage(){
+ cur=S[G.q[G.i]];sel=new Set();dead=new Set(G.bad);opts=shuf([...cur.n,...cur.m,...cur.b]);
+ max=22-G.i*.8;left=G.t??max;save();tall(false);face();
+ draw(cur.c,cur.s,cur.p,cur.p==='curt'?(cur.c[0]==='loaf'?218:250):cur.c[0]==='roll'||cur.c[0]==='arch'?190:200);cry(cur.cry);say(cur.v);
+ P.innerHTML=`<div><p class="place">${cur.t}</p><ul class="cl">${cur.g.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="ch">${opts.map(o=>`<button type="button" data-o="${o}" aria-pressed="false" ${dead.has(o)?'disabled':''}>${A[o][0]}</button>`).join('')}</div><button class="go" id="ok" type="button" disabled>これでどうにゃ！</button>`;
+ P.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const o=b.dataset.o;sel.has(o)?sel.delete(o):sel.add(o);b.setAttribute('aria-pressed',sel.has(o));$('ok').disabled=!sel.size});
+ on('ok',()=>judge());top_();run=true;tick(++seq)}
+function over(msg){P.innerHTML=`<h2>猫はどこかへ行ってしまった</h2><p>${msg}</p><p>${G.i+1}ステージ目、${G.s}点。続けると${G.s/2|0}点になる。</p><button class="go" id="co" type="button">コンテにゃー</button><button id="en" type="button">ここまでにゃ（${G.s}点で記録）</button>`;
+ on('co',()=>{G.r=0;G.s=G.s/2|0;G.c++;stage()});on('en',()=>end(false))}
+const face=()=>hud(`<b>${G.s}</b> 点`,`${G.i+1}/${N}　拒否 ${Math.min(G.r,LIM)}/${LIM}`);
+function tick(id){let p=performance.now();const f=n=>{if(!run||id!==seq)return;left-=Math.min(.1,(n-p)/1000);p=n;if(G.t===undefined||G.t-left>=.25){G.t=Math.max(0,left);save()}$('time').firstChild.style.width=Math.max(0,left/max*100)+'%';left<=0?judge(true):requestAnimationFrame(f)};requestAnimationFrame(f)}
+const mood=(e,y,t,m)=>{const po=cur.c[0]==='arch'&&e==='up'?'sit':cur.c[0];draw([po,e,y,t,m],cur.s,cur.p,cur.p==='curt'&&po==='sit'?250:200)};
+function judge(to){
+ if(!run)return;run=false;delete G.t;
+ const s=[...sel],bad=s.filter(o=>cur.b.includes(o)),hit=s.filter(o=>cur.n.includes(o)),ex=s.filter(o=>cur.m.includes(o));
+ if(to||bad.length){
+  G.r++;G.re=1;if(!to)G.bad=[...new Set([...G.bad,...bad])];const a=bad[0]&&A[bad[0]];
+  mood('flat','glare','puff','hiss');cry(to?'……もういい':a[2]);say(to?'hun':a[2].includes('しゃ')?'sha':a[2]==='ンー'||a[2]==='ウゥー'?'uu':a[2]==='フン'||a[2]==='……'?'hun':'nyat');$('stage').classList.add('shake');setTimeout(()=>$('stage').classList.remove('shake'),800);
+  face();save();
+  const msg=to?'待ちくたびれて、背中を向けた。':`${a[0]}：${Array.isArray(a[1])?a[1][dk++%a[1].length]:a[1]}`;
+  if(G.r>LIM)over(msg)
+  else{P.innerHTML=`<h2>拒否された</h2><p>${msg}</p><p>${G.r<LIM?`あと${LIM-G.r}回は許される。`:'次に拒否されたら終わり。'}</p><button class="go" id="ag" type="button">もういちどにゃ</button>`;on('ag',stage)}
+  top_();return}
+ let pt=20,rows='',h,line;
+ if(!hit.length){muq.length||(muq=shuf(MU));line=muq.pop();h='興味なし';mood('side','slim','down','w');cry('……');say('hun');rows='<div><dt>通過点</dt><dd>20</dd></div>'}
+ else{const k=hit.length/cur.n.length,b=Math.round(100*k),sp=Math.round(100*k*Math.min(1,left/(max-3))*(G.re?.5:1)),pf=k===1&&!ex.length?50:0,mi=ex.length*20;pt=Math.max(20,b+sp+pf-mi);
+  h=cur.sick?'よく気づいた':pf?'大よろこび！':k<1?'よろこんだ。まだ何か足りない':'よろこんだ。ちょっと多い';if(k<1){paq.length||(paq=shuf(PA));line=paq.pop()}else line=cur.ok;if(pf)G.p++;
+  if(cur.sick){mood('side','slim','down','w');cry('…にゃ')}else{mood('up','closed','up','w');cry(pf?'ゴロゴロ':'にゃん')}say(pf&&!cur.sick?'goro':'nyat');
+  rows=`<div><dt>要求にこたえた ${hit.length}/${cur.n.length}</dt><dd>${b}</dd></div><div><dt>早さ</dt><dd>+${sp}</dd></div>${pf?'<div><dt>過不足なし</dt><dd>+50</dd></div>':''}${mi?`<div><dt>余分 ${ex.length}つ</dt><dd>−${mi}</dd></div>`:''}`}
+ G.s+=pt;G.i++;G.bad=[];G.re=0;$('hs').innerHTML=`<b>${G.s}</b> 点`;
+ const fin=G.i>=N;fin?record():save();
+ P.innerHTML=`<h2>${h}</h2><p>${line}</p><p class="pt">+${pt}</p><dl class="br">${rows}</dl><div class="ans">${cur.n.map(o=>`<span class="${sel.has(o)?'':'miss'}">${sel.has(o)?'○':'これも：'}${A[o][0]}</span>`).join('')}${ex.map(o=>`<span class="ex">余分：${A[o][0]}</span>`).join('')}</div><button class="go" id="nx" type="button">${fin?'けっかを見るにゃ':'つぎいくにゃ'}</button>`;
+ on('nx',()=>fin?end(true):stage());top_()}
+let res;
+function record(){
+ wr('nya-save',null);const d=new Date(),r={s:G.s,c:G.c,d:`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`},best=G.s>(hi[0]?.s??0);
+ hi=[...hi,r].sort((a,b)=>b.s-a.s).slice(0,5);wr('nya-hi',hi);res={k:hi.indexOf(r),best}}
+function end(clear){
+ run=false;if(!clear)record();const{k,best}=res,s=G.s;
+ const rank=!clear?'途中退場の人':s>=2200?'猫語の通訳':s>=1700?'猫の専属秘書':s>=1200?'住み込みの世話係':s>=700?'ごはんをくれる人':'知らない人';
+ tall(true);draw(clear?['loaf','up','closed','wrap','w']:['loaf','side','glare','down','w'],'night',clear?'futon':'none',200);cry(clear?'おわりにゃ':'またにゃ');
+ hud(`ハイスコにゃ <b>${hi[0].s}</b>`,'');
+ P.innerHTML=`<p>猫から見たあなた：<b>${rank}</b></p><p class="pt">${s}点</p><p>過不足なし ${G.p}/${N}${best?'　／　ハイスコにゃ更新':k>=0?`　／　${k+1}位に入った`:''}</p><button class="go" id="st" type="button">にゃーゲーム</button><div class="two"><button id="hb" type="button">ハイスコにゃ</button><button id="tt" type="button">タイトルにゃ</button></div>`;
+ on('st',start);on('hb',()=>high(k));on('tt',title);top_()}
+$('snd').onclick=()=>{snd=!snd;wr('nya-snd',snd);sb();say('nyat')};
+addEventListener('keydown',e=>{if(run&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[1-9]$/.test(e.key))P.querySelectorAll('[data-o]')[e.key-1]?.click()});
+new MutationObserver(()=>shown=performance.now()).observe(P,{childList:true});
+P.addEventListener('click',e=>{if(performance.now()-shown<GUARD){e.stopPropagation();e.preventDefault()}},true);
+sb();title();
+}
+</script></body></html>
